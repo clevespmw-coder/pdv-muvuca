@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PDV Pro - Muvuca Gastrobar</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { font-family: 'Segoe UI', Tahoma, sans-serif; background: #0a0a0a; color: #e0e0e0; padding: 10px; }
+        
+        /* Estilos do Login */
+        #login-screen {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: #0a0a0a; display: flex; align-items: center; justify-content: center; z-index: 1000;
+        }
+        .login-card {
+            background: #1e1e1e; padding: 30px; border-radius: 10px; border-top: 4px solid #961010;
+            width: 90%; max-width: 400px; text-align: center; box-shadow: 0 10px 30px rgba(0,0,0,0.8);
+        }
+        .login-card input {
+            width: 100%; padding: 12px; margin: 10px 0; border-radius: 5px; border: 1px solid #444;
+            background: #2d2d2d; color: white; font-size: 16px;
+        }
+
+        /* Estilos originais mantidos */
+        #main-content { display: none; } /* Oculto até o login */
+        
+        .header { background: #1a1a1a; color: white; padding: 15px; text-align: center; border-radius: 8px; margin-bottom: 15px; border-bottom: 2px solid #961010; }
+        .header h1 { animation: pulse-red 2s infinite; letter-spacing: 2px; text-transform: uppercase; }
+
+        @keyframes pulse-red {
+            0% { color: #fff; text-shadow: 0 0 5px #ff0000; }
+            50% { color: #ffcccc; text-shadow: 0 0 20px #ff0000, 0 0 30px #ff4d4d; }
+            100% { color: #fff; text-shadow: 0 0 5px #ff0000; }
+        }
+
+        .main-grid { display: flex; flex-wrap: wrap; gap: 15px; }
+        .card { background: #1e1e1e; border-radius: 10px; padding: 15px; box-shadow: 0 4px 15px rgba(0,0,0,0.6); width: 100%; border-top: 4px solid #961010; }
+        
+        @media (min-width: 900px) { 
+            .menu-container { flex: 2; } 
+            .cart-container { flex: 1; position: sticky; top: 10px; height: fit-content; } 
+        }
+
+        .mesa-status { background: #252525; padding: 15px; border-radius: 8px; margin-bottom: 15px; border: 1px solid #333; }
+        select, .input-nome { flex: 1; padding: 12px; font-size: 16px; border-radius: 5px; border: 1px solid #444; background: #2d2d2d; color: white; outline: none; }
+        
+        h3 { border-left: 5px solid #961010; padding-left: 10px; margin: 15px 0 10px; color: #ff4d4d; font-size: 14px; text-transform: uppercase; }
+
+        .grid-itens { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 10px; }
+        .btn-item { 
+            background: #2d2d2d; border: 1px solid #444; padding: 15px 5px; border-radius: 8px; 
+            cursor: pointer; text-align: center; color: #fff; position: relative;
+        }
+        .btn-item b { display: block; color: #ff4d4d; margin-top: 4px; }
+        .badge-estoque { position: absolute; top: -5px; right: -5px; background: #961010; color: white; font-size: 11px; padding: 2px 7px; border-radius: 50%; font-weight: bold; border: 1px solid #fff; }
+
+        .item-linha { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid #333; }
+        .total-box { background: #961010; color: white; padding: 15px; border-radius: 8px; text-align: center; margin: 15px 0; }
+        .total-v { font-size: 26px; font-weight: bold; }
+
+        .btn-acao { width: 100%; padding: 15px; margin-bottom: 8px; border: 1px solid #fff; border-radius: 5px; font-weight: bold; cursor: pointer; background: #000; color: #fff; text-transform: uppercase; }
+        .btn-acao:hover { background: #fff; color: #000; }
+
+        .tabela-historico { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 13px; }
+        .tabela-historico th, .tabela-historico td { padding: 10px; text-align: left; border-bottom: 1px solid #333; }
+        .tabela-historico th { color: #ff4d4d; }
+
+        .modal { display: none; position: fixed; z-index: 100; left: 0; top: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.95); overflow-y: auto; }
+        .modal-content { background: #1e1e1e; margin: 2% auto; padding: 20px; width: 95%; max-width: 600px; border-radius: 8px; border: 2px solid #961010; color: #fff; }
+        pre { background: #000; padding: 10px; border: 1px dashed #555; margin: 10px 0; white-space: pre-wrap; font-size: 13px; color: #00ff00; }
+        
+        .grid-pagamento { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; margin-bottom: 15px; }
+        .btn-pgto { border: 1px solid #444; padding: 10px 2px; border-radius: 5px; cursor: pointer; font-size: 11px; background: #2d2d2d; color: #ccc; }
+        .btn-pgto.active { background: #27ae60; color: white; border-color: #2ecc71; }
+
+        .estoque-row { display: flex; align-items: center; justify-content: space-between; background: #333; padding: 10px; border-radius: 5px; margin-bottom: 5px; }
+        .btn-estoque { width: 30px; height: 30px; border-radius: 5px; border: none; cursor: pointer; font-weight: bold; color: white; }
+    </style>
+</head>
+<body>
+
+<div id="login-screen">
+    <div class="login-card">
+        <h2 style="color: #ff4d4d; margin-bottom: 20px;">MUVUCA GASTROBAR</h2>
+        <input type="text" id="user" placeholder="Usuário (admin)">
+        <input type="password" id="pass" placeholder="Senha (123)">
+        <button class="btn-acao" onclick="tentarLogin()" style="margin-top: 10px;">Entrar no Sistema</button>
+        <p id="login-erro" style="color: #ff4d4d; font-size: 12px; margin-top: 10px; display: none;">Dados incorretos!</p>
+    </div>
+</div>
+
+<div id="main-content">
+    <div class="header">
+        <h1>🍺 MUVUCA GASTROBAR 🍺</h1>
+    </div>
+
+    <div class="main-grid">
+        <div class="card menu-container">
+            <div class="mesa-status">
+                <div style="display: flex; gap: 10px;">
+                    <select id="mesa-select" onchange="trocarMesa()"></select>
+                    <input type="text" id="mesa-nome" class="input-nome" placeholder="Nome do Cliente" oninput="salvarNome()">
+                </div>
+            </div>
+
+            <h3>🍺 Cervejas</h3>
+            <div class="grid-itens">
+                <button class="btn-item" onclick="addItem('Cerv. Lata', 6.00)">Lata <span class="badge-estoque" id="est-Cerv. Lata">0</span><b>R$ 6,00</b></button>
+                <button class="btn-item" onclick="addItem('Cerv. 600ml', 12.00)">600ml <span class="badge-estoque" id="est-Cerv. 600ml">0</span><b>R$ 12,00</b></button>
+                <button class="btn-item" onclick="addItem('Long Neck', 9.50)">L. Neck <span class="badge-estoque" id="est-Long Neck">0</span><b>R$ 9,50</b></button>
+            </div>
+
+            <h3>🥤 Bebidas</h3>
+            <div class="grid-itens">
+                <button class="btn-item" onclick="addItem('Coca-Cola', 5.50)">Coca <span class="badge-estoque" id="est-Coca-Cola">0</span><b>R$ 5,50</b></button>
+                <button class="btn-item" onclick="addItem('Água', 3.00)">Água <span class="badge-estoque" id="est-Água">0</span><b>R$ 3,00</b></button>
+            </div>
+
+            <h3>🥃 Whisky & Corpão</h3>
+            <div class="grid-itens">
+                <button class="btn-item" onclick="addItem('Whisky Dose', 15.00)">Whisky Dose <b>R$ 15,00</b></button>
+                <button class="btn-item" onclick="addItem('Corpão Drink', 25.00)">Corpão <b>R$ 25,00</b></button>
+                <button class="btn-item" onclick="addItem('Gin Tônica', 20.00)">Gin Tônica <b>R$ 20,00</b></button>
+            </div>
+
+            <h3>🍢 Cozinha</h3>
+            <div class="grid-itens">
+                <button class="btn-item" onclick="addItem('Esp. Carne', 10.00)">Carne <b>R$ 10,00</b></button>
+                <button class="btn-item" onclick="addItem('Esp. Queijo', 10.00)">Queijo <b>R$ 10,00</b></button>
+                <button class="btn-item" onclick="addItem('Porção Batata', 25.00)">Batata <b>R$ 25,00</b></button>
+            </div>
+        </div>
+
+        <div class="card cart-container">
+            <h3 id="cart-titulo">Mesa 1</h3>
+            <div id="lista-itens" style="min-height: 50px; max-height: 250px; overflow-y: auto; margin-bottom: 10px;"></div>
+            
+            <div class="grid-pagamento">
+                <button class="btn-pgto" id="btn-pix" onclick="setPagamento('PIX')">PIX</button>
+                <button class="btn-pgto" id="btn-cartao" onclick="setPagamento('CARTÃO')">CARTÃO</button>
+                <button class="btn-pgto" id="btn-dinheiro" onclick="setPagamento('DINHEIRO')">DINHEIRO</button>
+            </div>
+
+            <div class="total-box">
+                TOTAL
+                <div class="total-v">R$ <span id="total-v">0,00</span></div>
+            </div>
+
+            <button class="btn-acao" onclick="abrirModal()">Finalizar Pedido</button>
+            <button class="btn-acao" onclick="abrirCaixa()" style="background:#222; font-size: 11px; border: 1px solid #444;">📊 Caixa e Estoque</button>
+        </div>
+
+        <div class="card" style="margin-top: 15px;">
+            <h3>📊 Histórico de Vendas</h3>
+            <table class="tabela-historico">
+                <thead><tr><th>Mesa</th><th>Total</th><th>Pagamento</th></tr></thead>
+                <tbody id="corpo-historico"></tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<div id="modalRecibo" class="modal">
+    <div class="modal-content">
+        <h3 style="text-align:center">CONFERÊNCIA</h3>
+        <pre id="texto-recibo"></pre>
+        <button class="btn-acao" style="background:#27ae60;" onclick="finalizarVenda()">✅ FINALIZAR E NOTIFICAR</button>
+        <button class="btn-acao" style="background:#444;" onclick="fecharModal()">VOLTAR</button>
+    </div>
+</div>
+
+<div id="modalCaixa" class="modal">
+    <div class="modal-content">
+        <h3 style="text-align:center">GESTÃO DIÁRIA</h3>
+        <div id="resumo-caixa" style="margin: 15px 0; padding: 15px; background: #252525; border-radius: 8px;"></div>
+        <div style="background: #252525; padding: 15px; border-radius: 8px;">
+            <h4 style="margin-bottom:10px; color:#ff4d4d">ENTRADA E SAÍDA DE ESTOQUE</h4>
+            <div id="lista-estoque-config"></div>
+            <hr style="border:0; border-top:1px solid #444; margin:10px 0;">
+            <div id="total-patrimonio" style="font-weight:bold; color:#2ecc71; text-align:right"></div>
+        </div>
+        <button class="btn-acao" style="background:#c0392b; margin-top:20px;" onclick="resetarSistema()">🚨 ZERAR CAIXA E HISTÓRICO (NOVO DIA)</button>
+        <button class="btn-acao" style="background:#444;" onclick="fecharModalCaixa()">FECHAR</button>
+    </div>
+</div>
+
+<script>
+    // FUNÇÕES DE LOGIN
+    function tentarLogin() {
+        const u = document.getElementById('user').value;
+        const p = document.getElementById('pass').value;
+        if(u === 'admin' && p === '123') { // Defina aqui seu usuário e senha
+            document.getElementById('login-screen').style.display = 'none';
+            document.getElementById('main-content').style.display = 'block';
+        } else {
+            document.getElementById('login-erro').style.display = 'block';
+        }
+    }
+
+    const WHATS_NOTIFICACAO = "5563984904220";
+    const precos = { "Cerv. Lata": 6.00, "Cerv. 600ml": 12.00, "Long Neck": 9.50, "Coca-Cola": 5.50, "Água": 3.00 };
+    let estoque = JSON.parse(localStorage.getItem('muvuca_estoque')) || { "Cerv. Lata": 0, "Cerv. 600ml": 0, "Long Neck": 0, "Coca-Cola": 0, "Água": 0 };
+    let historicoVendas = JSON.parse(localStorage.getItem('muvuca_vendas')) || [];
+    let dadosMesas = {};
+    for(let i=1; i<=30; i++) { dadosMesas[i] = { nome: "", itens: [], pagamento: "" }; }
+
+    const sel = document.getElementById('mesa-select');
+    for(let i=1; i<=30; i++) {
+        let op = document.createElement('option');
+        op.value = i; op.text = "Mesa " + i;
+        sel.add(op);
+    }
+
+    let mesaAtual = 1;
+
+    function salvarTudo() {
+        localStorage.setItem('muvuca_estoque', JSON.stringify(estoque));
+        localStorage.setItem('muvuca_vendas', JSON.stringify(historicoVendas));
+        atualizarUI();
+    }
+
+    function addItem(nome, preco) {
+        if (estoque[nome] !== undefined) {
+            let jaNaMesa = dadosMesas[mesaAtual].itens.find(i => i.nome === nome)?.qtd || 0;
+            if (estoque[nome] <= jaNaMesa) return alert("Produto Esgotado!");
+        }
+        let mesa = dadosMesas[mesaAtual];
+        let itemExistente = mesa.itens.find(i => i.nome === nome);
+        if (itemExistente) itemExistente.qtd += 1;
+        else mesa.itens.push({ nome: nome, preco: preco, qtd: 1 });
+        atualizarUI();
+    }
+
+    function trocarMesa() {
+        mesaAtual = sel.value;
+        document.getElementById('mesa-nome').value = dadosMesas[mesaAtual].nome;
+        document.getElementById('cart-titulo').innerText = "Mesa " + mesaAtual;
+        atualizarUI();
+    }
+
+    function finalizarVenda() {
+        const d = dadosMesas[mesaAtual];
+        if(!d.pagamento) return alert("Selecione o pagamento!");
+        d.itens.forEach(item => { if (estoque[item.nome] !== undefined) estoque[item.nome] -= item.qtd; });
+        let totalVenda = d.itens.reduce((acc, curr) => acc + (curr.preco * curr.qtd), 0);
+        historicoVendas.push({ mesa: mesaAtual, total: totalVenda, pagamento: d.pagamento });
+        const msg = encodeURIComponent(gerarTextoRecibo());
+        window.open(`https://api.whatsapp.com/send?phone=${WHATS_NOTIFICACAO}&text=${msg}`, '_blank');
+        dadosMesas[mesaAtual] = { nome: "", itens: [], pagamento: "" };
+        document.getElementById('mesa-nome').value = "";
+        fecharModal();
+        salvarTudo();
+    }
+
+    function atualizarUI() {
+        const lista = document.getElementById('lista-itens');
+        let soma = 0;
+        let html = "";
+        dadosMesas[mesaAtual].itens.forEach(item => {
+            let sub = item.preco * item.qtd;
+            soma += sub;
+            html += `<div class="item-linha"><span>${item.qtd}x ${item.nome}</span><span>R$ ${sub.toFixed(2)}</span></div>`;
+        });
+        lista.innerHTML = html || "<p style='text-align:center; color:#666'>Vazio</p>";
+        document.getElementById('total-v').innerText = soma.toFixed(2).replace('.',',');
+        for (let prod in estoque) {
+            const el = document.getElementById(`est-${prod}`);
+            if(el) el.innerText = estoque[prod];
+        }
+        document.querySelectorAll('.btn-pgto').forEach(b => b.classList.remove('active'));
+        const pgto = dadosMesas[mesaAtual].pagamento;
+        if(pgto) document.getElementById('btn-' + pgto.toLowerCase().replace('ã','a')).classList.add('active');
+        atualizarHistoricoVisual();
+    }
+
+    function atualizarHistoricoVisual() {
+        const corpo = document.getElementById('corpo-historico');
+        corpo.innerHTML = historicoVendas.slice(-5).reverse().map(v => 
+            `<tr><td>Mesa ${v.mesa}</td><td>R$ ${v.total.toFixed(2)}</td><td>${v.pagamento}</td></tr>`
+        ).join('');
+    }
+
+    function gerenciarEstoque(prod, qtd) {
+        estoque[prod] = Math.max(0, estoque[prod] + qtd);
+        renderizarListaGerenciamento();
+        salvarTudo();
+    }
+
+    function renderizarListaGerenciamento() {
+        let totalEstoqueDinheiro = 0;
+        document.getElementById('lista-estoque-config').innerHTML = Object.keys(estoque).map(prod => {
+            totalEstoqueDinheiro += (estoque[prod] * precos[prod]);
+            return `
+            <div class="estoque-row">
+                <span>${prod} (<b>${estoque[prod]}</b>)</span>
+                <div>
+                    <button class="btn-estoque" style="background:#c0392b" onclick="gerenciarEstoque('${prod}', -1)">-</button>
+                    <button class="btn-estoque" style="background:#27ae60; margin-left:5px;" onclick="gerenciarEstoque('${prod}', 1)">+</button>
+                </div>
+            </div>`;
+        }).join('');
+        document.getElementById('total-patrimonio').innerText = "VALOR TOTAL EM ESTOQUE: R$ " + totalEstoqueDinheiro.toFixed(2);
+    }
+
+    function abrirCaixa() {
+        let totais = { PIX: 0, CARTÃO: 0, DINHEIRO: 0, geral: 0 };
+        historicoVendas.forEach(v => {
+            totais[v.pagamento] += v.total;
+            totais.geral += v.total;
+        });
+        document.getElementById('resumo-caixa').innerHTML = `
+            <p>💰 Dinheiro: R$ ${totais.DINHEIRO.toFixed(2)}</p>
+            <p>📱 PIX: R$ ${totais.PIX.toFixed(2)}</p>
+            <p>💳 Cartão: R$ ${totais.CARTÃO.toFixed(2)}</p>
+            <h2 style="color:#2ecc71; margin-top:10px">FATURADO HOJE: R$ ${totais.geral.toFixed(2)}</h2>
+        `;
+        renderizarListaGerenciamento();
+        document.getElementById('modalCaixa').style.display = "block";
+    }
+
+    function resetarSistema() {
+        if(confirm("Deseja iniciar um novo dia? Isso limpará o histórico de vendas e o resumo de caixa (o estoque permanece).")) {
+            historicoVendas = [];
+            localStorage.removeItem('muvuca_vendas');
+            fecharModalCaixa();
+            salvarTudo();
+        }
+    }
+
+    function gerarTextoRecibo() {
+        const d = dadosMesas[mesaAtual];
+        let total = 0;
+        let txt = `💰 *MUVUCA GASTROBAR*\n📍 Mesa: ${mesaAtual} ${d.nome ? '['+d.nome+']' : ''}\n------------------\n`;
+        d.itens.forEach(i => {
+            total += (i.preco * i.qtd);
+            txt += `✅ ${i.qtd}x ${i.nome} - R$ ${(i.preco*i.qtd).toFixed(2)}\n`;
+        });
+        txt += `------------------\n💵 *TOTAL: R$ ${total.toFixed(2)}*\n💳 *PGTO: ${d.pagamento}*`;
+        return txt;
+    }
+
+    function abrirModal() { if(dadosMesas[mesaAtual].itens.length > 0) { document.getElementById('texto-recibo').innerText = gerarTextoRecibo().replace(/\*/g, ''); document.getElementById('modalRecibo').style.display = "block"; } }
+    function fecharModal() { document.getElementById('modalRecibo').style.display = "none"; }
+    function fecharModalCaixa() { document.getElementById('modalCaixa').style.display = "none"; }
+    function setPagamento(p) { dadosMesas[mesaAtual].pagamento = p; atualizarUI(); }
+    function salvarNome() { dadosMesas[mesaAtual].nome = document.getElementById('mesa-nome').value; }
+
+    trocarMesa();
+</script>
+</body>
+</html>
